@@ -28,6 +28,10 @@ class _DataVaultPageState extends State<DataVaultPage> {
 
   // Track which candidates' unlock panels are open (by name+phone for uniqueness)
   Set<String> openUnlockPanelKeys = {};
+  // Track which unlocked candidates' dropdowns are open
+  Set<String> openUnlockedDropdowns = {};
+  // Show loading indicator on tab switch
+  bool _isRefreshing = false;
 
   @override
   void initState() {
@@ -38,14 +42,15 @@ class _DataVaultPageState extends State<DataVaultPage> {
   void _initializeCandidates() {
     allCandidates = [
       CandidateModel(
+        candidateId: 'CAND001',
         name: 'Tanvi Mandal',
         location: 'Jayanagar, Bangalore, 5.6 Kms',
         qualification: 'Graduate, B.Com',
         languages: 'Kannada, English, Hindi',
         experience: 'Fresher',
-        gender: 'Female, 25Y',
+        gender: 'Female',
+        age: '25Y',
         status: 'Interested',
-        statusColor: _getStatusColor('Interested'),
         role: 'Marketing Executive',
         uploadDate: '19 Jan 2025',
         phone: '+91 9876543210',
@@ -53,14 +58,15 @@ class _DataVaultPageState extends State<DataVaultPage> {
         isUnlocked: false,
       ),
       CandidateModel(
+        candidateId: 'CAND002',
         name: 'Rahul Sharma',
         location: 'Koramangala, Bangalore, 3.2 Kms',
         qualification: 'Graduate, BBA',
         languages: 'English, Hindi, Kannada',
         experience: 'Fresher',
-        gender: 'Male, 24Y',
+        gender: 'Male',
+        age: '24Y',
         status: 'RNR',
-        statusColor: _getStatusColor('RNR'),
         role: 'Sales Executive',
         uploadDate: '18 Jan 2025',
         phone: '+91 9876543211',
@@ -68,14 +74,15 @@ class _DataVaultPageState extends State<DataVaultPage> {
         isUnlocked: false,
       ),
       CandidateModel(
+        candidateId: 'CAND003',
         name: 'Priya Singh',
         location: 'Whitefield, Bangalore, 8.1 Kms',
         qualification: 'Graduate, B.Com',
         languages: 'Hindi, English, Tamil',
         experience: 'Fresher',
-        gender: 'Female, 23Y',
+        gender: 'Female',
+        age: '23Y',
         status: 'Busy',
-        statusColor: _getStatusColor('Busy'),
         role: 'Marketing Executive',
         uploadDate: '17 Jan 2025',
         phone: '+91 9876543212',
@@ -83,14 +90,15 @@ class _DataVaultPageState extends State<DataVaultPage> {
         isUnlocked: false,
       ),
       CandidateModel(
+        candidateId: 'CAND004',
         name: 'Amit Verma',
         location: 'Indiranagar, Bangalore, 2.5 Kms',
         qualification: 'Graduate, B.Sc',
         languages: 'English, Hindi',
         experience: '1-2 Years',
-        gender: 'Male, 26Y',
+        gender: 'Male',
+        age: '26Y',
         status: 'Pending',
-        statusColor: _getStatusColor('Pending'),
         role: 'Field Sales',
         uploadDate: '16 Jan 2025',
         phone: '+91 9876543213',
@@ -98,14 +106,15 @@ class _DataVaultPageState extends State<DataVaultPage> {
         isUnlocked: false,
       ),
       CandidateModel(
+        candidateId: 'CAND005',
         name: 'Sneha Rao',
         location: 'HSR Layout, Bangalore, 4.0 Kms',
         qualification: 'Graduate, BCA',
         languages: 'Kannada, English',
         experience: '3-5 Years',
-        gender: 'Female, 28Y',
+        gender: 'Female',
+        age: '28Y',
         status: 'Interested',
-        statusColor: _getStatusColor('Interested'),
         role: 'Team Lead',
         uploadDate: '15 Jan 2025',
         phone: '+91 9876543214',
@@ -113,14 +122,15 @@ class _DataVaultPageState extends State<DataVaultPage> {
         isUnlocked: false,
       ),
       CandidateModel(
+        candidateId: 'CAND006',
         name: 'Vikram Desai',
         location: 'BTM Layout, Bangalore, 6.3 Kms',
         qualification: 'Graduate, B.Tech',
         languages: 'English, Hindi',
         experience: '5+ Years',
-        gender: 'Male, 30Y',
+        gender: 'Male',
+        age: '30Y',
         status: 'Contact again',
-        statusColor: _getStatusColor('Contact again'),
         role: 'Manager',
         uploadDate: '14 Jan 2025',
         phone: '+91 9876543215',
@@ -128,14 +138,15 @@ class _DataVaultPageState extends State<DataVaultPage> {
         isUnlocked: false,
       ),
       CandidateModel(
+        candidateId: 'CAND007',
         name: 'Meera Nair',
         location: 'Marathahalli, Bangalore, 7.8 Kms',
         qualification: 'Graduate, M.Com',
         languages: 'English, Malayalam',
         experience: '1-2 Years',
-        gender: 'Female, 27Y',
+        gender: 'Female',
+        age: '27Y',
         status: 'Busy',
-        statusColor: _getStatusColor('Busy'),
         role: 'Accountant',
         uploadDate: '13 Jan 2025',
         phone: '+91 9876543216',
@@ -154,12 +165,12 @@ class _DataVaultPageState extends State<DataVaultPage> {
   void _unlockCandidate(CandidateModel candidate) {
     setState(() {
       // Remove from database candidates
-      databaseCandidates.removeWhere((c) => c.name == candidate.name && c.phone == candidate.phone);
+      databaseCandidates.removeWhere((c) => c.candidateId == candidate.candidateId);
       // Mark as unlocked and add to top of unlocked candidates
       candidate.isUnlocked = true;
       unlockedCandidates.insert(0, candidate);
       // Keep the slide-down open for this candidate
-      openUnlockPanelKeys.add(candidate.name + candidate.phone);
+      openUnlockPanelKeys.add(candidate.candidateId);
       _applyFilters();
     });
     // No navigation, just unlock in-place
@@ -175,18 +186,18 @@ class _DataVaultPageState extends State<DataVaultPage> {
   void _applyFilters() {
     setState(() {
       filteredDatabaseCandidates = databaseCandidates.where((c) =>
-        (selectedStatusFilter == 'All' || c.status.toString().toLowerCase() == selectedStatusFilter.toLowerCase()) &&
-        (selectedGenderFilter == 'All' || c.gender.toLowerCase().startsWith(selectedGenderFilter.toLowerCase())) &&
-        (selectedExperienceFilter == 'All' || c.experience.toLowerCase().contains(selectedExperienceFilter.toLowerCase())) &&
-        (selectedLocationFilter == 'All' || c.location.toLowerCase().contains(selectedLocationFilter.toLowerCase().trim())) &&
-        (selectedUploadDateFilter == 'All' || c.uploadDate.toLowerCase().contains(selectedUploadDateFilter.toLowerCase()))
+        (selectedStatusFilter == 'All' || (c.status ?? '').toLowerCase() == selectedStatusFilter.toLowerCase()) &&
+        (selectedGenderFilter == 'All' || (c.gender ?? '').toLowerCase().startsWith(selectedGenderFilter.toLowerCase())) &&
+        (selectedExperienceFilter == 'All' || (c.experience ?? '').toLowerCase().contains(selectedExperienceFilter.toLowerCase())) &&
+        (selectedLocationFilter == 'All' || (c.location ?? '').toLowerCase().contains(selectedLocationFilter.toLowerCase().trim())) &&
+        (selectedUploadDateFilter == 'All' || (c.uploadDate ?? '').toLowerCase().contains(selectedUploadDateFilter.toLowerCase()))
       ).toList();
       filteredUnlockedCandidates = unlockedCandidates.where((c) =>
-        (selectedStatusFilter == 'All' || c.status.toString().toLowerCase() == selectedStatusFilter.toLowerCase()) &&
-        (selectedGenderFilter == 'All' || c.gender.toLowerCase().startsWith(selectedGenderFilter.toLowerCase())) &&
-        (selectedExperienceFilter == 'All' || c.experience.toLowerCase().contains(selectedExperienceFilter.toLowerCase())) &&
-        (selectedLocationFilter == 'All' || c.location.toLowerCase().contains(selectedLocationFilter.toLowerCase().trim())) &&
-        (selectedUploadDateFilter == 'All' || c.uploadDate.toLowerCase().contains(selectedUploadDateFilter.toLowerCase()))
+        (selectedStatusFilter == 'All' || (c.status ?? '').toLowerCase() == selectedStatusFilter.toLowerCase()) &&
+        (selectedGenderFilter == 'All' || (c.gender ?? '').toLowerCase().startsWith(selectedGenderFilter.toLowerCase())) &&
+        (selectedExperienceFilter == 'All' || (c.experience ?? '').toLowerCase().contains(selectedExperienceFilter.toLowerCase())) &&
+        (selectedLocationFilter == 'All' || (c.location ?? '').toLowerCase().contains(selectedLocationFilter.toLowerCase().trim())) &&
+        (selectedUploadDateFilter == 'All' || (c.uploadDate ?? '').toLowerCase().contains(selectedUploadDateFilter.toLowerCase()))
       ).toList();
     });
   }
@@ -364,18 +375,37 @@ class _DataVaultPageState extends State<DataVaultPage> {
             child: Row(
               children: [
                 GestureDetector(
-                  onTap: () {
+                  onTap: () async {
                     setState(() {
+                      _isRefreshing = true;
+                    });
+                    await Future.delayed(const Duration(milliseconds: 400));
+                    setState(() {
+                      // Only show spinner and re-apply filters/order, do NOT reset data
                       isDatabaseTabSelected = true;
+                      openUnlockedDropdowns.clear();
+                      openUnlockPanelKeys.clear(); // Collapse all database candidate dropdowns
+                      unlockedCandidates = allCandidates.where((c) => c.isUnlocked == true).toList();
+                      _applyFilters(); // Refresh on tab switch
+                      _isRefreshing = false;
                     });
                   },
                   child: _buildTab('Database', '(${databaseCandidates.length})', isDatabaseTabSelected, isDark),
                 ),
                 const SizedBox(width: 16),
                 GestureDetector(
-                  onTap: () {
+                  onTap: () async {
                     setState(() {
+                      _isRefreshing = true;
+                    });
+                    await Future.delayed(const Duration(milliseconds: 400));
+                    setState(() {
+                      // Only show spinner and re-apply filters/order, do NOT reset data
                       isDatabaseTabSelected = false;
+                      openUnlockedDropdowns.clear();
+                      unlockedCandidates = allCandidates.where((c) => c.isUnlocked == true).toList();
+                      _applyFilters(); // Refresh on tab switch
+                      _isRefreshing = false;
                     });
                   },
                   child: _buildTab('Unlocked', '(${unlockedCandidates.length})', !isDatabaseTabSelected, isDark),
@@ -386,25 +416,27 @@ class _DataVaultPageState extends State<DataVaultPage> {
           const SizedBox(height: 8),
           // Candidate List
           Expanded(
-            child: currentCandidates.isEmpty 
-                ? Center(
-                    child: Text(
-                      isDatabaseTabSelected 
-                          ? 'No candidates in database'
-                          : 'No unlocked candidates yet',
-                      style: TextStyle(
-                        color: isDark ? Colors.grey[400] : Colors.grey[600],
-                        fontSize: 16,
+            child: _isRefreshing
+                ? Center(child: CircularProgressIndicator())
+                : currentCandidates.isEmpty 
+                    ? Center(
+                        child: Text(
+                          isDatabaseTabSelected 
+                              ? 'No candidates in database'
+                              : 'No unlocked candidates yet',
+                          style: TextStyle(
+                            color: isDark ? Colors.grey[400] : Colors.grey[600],
+                            fontSize: 16,
+                          ),
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        itemCount: currentCandidates.length,
+                        itemBuilder: (context, index) {
+                          return _buildCandidateCard(currentCandidates[index], isDark);
+                        },
                       ),
-                    ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: currentCandidates.length,
-                    itemBuilder: (context, index) {
-                      return _buildCandidateCard(currentCandidates[index], isDark);
-                    },
-                  ),
           ),
         ],
       ),
@@ -520,19 +552,20 @@ class _DataVaultPageState extends State<DataVaultPage> {
       if (result != null) {
         // Simulate adding a new candidate (real implementation would parse the file)
         CandidateModel newCandidate = CandidateModel(
-          name: 'New Candidate',
-          location: 'Unknown',
-          qualification: 'Unknown',
-          languages: 'Unknown',
-          experience: 'Fresher',
-          gender: 'Unknown',
-          status: 'Interested',
-          statusColor: _getStatusColor('Interested'),
-          role: 'Unknown',
-          uploadDate: 'Today',
-          phone: '+91 0000000000',
-          email: 'new@email.com',
-          isUnlocked: !isDatabaseTabSelected,
+        candidateId: 'CAND${DateTime.now().millisecondsSinceEpoch}',
+        name: 'New Candidate',
+        location: 'Unknown',
+        qualification: 'Unknown',
+        languages: 'Unknown',
+        experience: 'Fresher',
+        gender: 'Unknown',
+        age: '',
+        status: 'Interested',
+        role: 'Unknown',
+        uploadDate: 'Today',
+        phone: '+91 0000000000',
+        email: 'new@email.com',
+        isUnlocked: !isDatabaseTabSelected,
         );
         setState(() {
           if (isDatabaseTabSelected) {
@@ -606,6 +639,10 @@ class _DataVaultPageState extends State<DataVaultPage> {
   }
 
   Widget _buildCandidateCard(CandidateModel candidate, bool isDark) {
+    final isUnlockedTab = !isDatabaseTabSelected;
+    final isDropdownOpen = isUnlockedTab
+        ? openUnlockedDropdowns.contains(candidate.candidateId)
+        : openUnlockPanelKeys.contains(candidate.candidateId);
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -626,7 +663,7 @@ class _DataVaultPageState extends State<DataVaultPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header with name and role
+          // Header with name, candidateId, and role
           Row(
             children: [
               Expanded(
@@ -634,16 +671,25 @@ class _DataVaultPageState extends State<DataVaultPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      candidate.name,
+                      candidate.name ?? '',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
                         color: isDark ? Colors.white : Colors.black,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2),
                     Text(
-                      candidate.location,
+                      'ID: ${candidate.candidateId}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark ? Colors.grey[400] : Colors.grey[700],
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      candidate.location ?? '',
                       style: TextStyle(
                         fontSize: 14,
                         color: isDark ? Colors.grey[300] : Colors.grey[600],
@@ -659,7 +705,7 @@ class _DataVaultPageState extends State<DataVaultPage> {
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
-                  candidate.role,
+                  candidate.role ?? '',
                   style: TextStyle(
                     color: Colors.green[700],
                     fontSize: 12,
@@ -669,57 +715,58 @@ class _DataVaultPageState extends State<DataVaultPage> {
               ),
               const SizedBox(width: 8),
               GestureDetector(
-                onTap: () {
-                  final editable = EditableCandidate(
-                    name: candidate.name,
-                    location: candidate.location,
-                    qualification: candidate.qualification,
-                    languages: candidate.languages,
-                    experience: candidate.experience,
-                    gender: candidate.gender,
-                    status: candidate.status,
-                    statusColor: candidate.statusColor,
-                    role: candidate.role,
-                    uploadDate: candidate.uploadDate,
-                    phone: candidate.phone,
-                    email: candidate.email,
-                    isUnlocked: candidate.isUnlocked,
-                  );
-                  showDialog(
-                    context: context,
-                    builder: (context) => EditCandidateDialog(
-                      candidate: editable,
-                      onSave: (edited) {
-                        setState(() {
-                          // Replace the candidate in the list with a new CandidateModel
-                          int idx = currentCandidates.indexOf(candidate);
-                          CandidateModel updated = CandidateModel(
-                            name: edited.name,
-                            location: edited.location,
-                            qualification: edited.qualification,
-                            languages: edited.languages,
-                            experience: edited.experience,
-                            gender: edited.gender,
-                            status: edited.status,
-                            statusColor: edited.statusColor,
-                            role: edited.role,
-                            uploadDate: edited.uploadDate,
-                            phone: edited.phone,
-                            email: edited.email,
-                            isUnlocked: edited.isUnlocked,
-                          );
-                          if (isDatabaseTabSelected) {
-                            databaseCandidates[databaseCandidates.indexOf(candidate)] = updated;
-                            filteredDatabaseCandidates[idx] = updated;
-                          } else {
-                            unlockedCandidates[unlockedCandidates.indexOf(candidate)] = updated;
-                            filteredUnlockedCandidates[idx] = updated;
-                          }
-                        });
-                      },
-                    ),
-                  );
-                },
+                // onTap: () {
+                //   final editable = EditableCandidate(
+                //     name: candidate.name ?? '',
+                //     location: candidate.location ?? '',
+                //     qualification: candidate.qualification ?? '',
+                //     languages: candidate.languages ?? '',
+                //     experience: candidate.experience ?? '',
+                //     gender: candidate.gender ?? '',
+                //     age: candidate.age ?? '',
+                //     status: candidate.status ?? '',
+                //     role: candidate.role ?? '',
+                //     uploadDate: candidate.uploadDate ?? '',
+                //     phone: candidate.phone ?? '',
+                //     email: candidate.email ?? '',
+                //     isUnlocked: candidate.isUnlocked ?? false,
+                //   );
+                //   showDialog(
+                //     context: context,
+                //     builder: (context) => EditCandidateDialog(
+                //       candidate: editable,
+                //       onSave: (edited) {
+                //         setState(() {
+                //           // Replace the candidate in the list with a new CandidateModel
+                //           int idx = currentCandidates.indexOf(candidate);
+                //           CandidateModel updated = CandidateModel(
+                //             candidateId: candidate.candidateId,
+                //             name: edited.name,
+                //             location: edited.location,
+                //             qualification: edited.qualification,
+                //             languages: edited.languages,
+                //             experience: edited.experience,
+                //             gender: edited.gender,
+                //             age: edited.age,
+                //             status: edited.status,
+                //             role: edited.role,
+                //             uploadDate: edited.uploadDate,
+                //             phone: edited.phone,
+                //             email: edited.email,
+                //             isUnlocked: edited.isUnlocked,
+                //           );
+                //           if (isDatabaseTabSelected) {
+                //             databaseCandidates[databaseCandidates.indexOf(candidate)] = updated;
+                //             filteredDatabaseCandidates[idx] = updated;
+                //           } else {
+                //             unlockedCandidates[unlockedCandidates.indexOf(candidate)] = updated;
+                //             filteredUnlockedCandidates[idx] = updated;
+                //           }
+                //         });
+                //       },
+                //     ),
+                //   );
+                // },
                 child: Icon(
                   Icons.edit, 
                   color: isDark ? Colors.grey[500] : Colors.grey[400], 
@@ -733,10 +780,10 @@ class _DataVaultPageState extends State<DataVaultPage> {
           Row(
             children: [
               Expanded(
-                child: _buildDetailRow(Icons.school, candidate.qualification, isDark),
+                child: _buildDetailRow(Icons.school, candidate.qualification ?? '', isDark),
               ),
               Expanded(
-                child: _buildDetailRow(Icons.language, candidate.languages, isDark),
+                child: _buildDetailRow(Icons.language, candidate.languages ?? '', isDark),
               ),
             ],
           ),
@@ -744,17 +791,21 @@ class _DataVaultPageState extends State<DataVaultPage> {
           Row(
             children: [
               Expanded(
-                child: _buildDetailRow(Icons.work, candidate.experience, isDark),
+                child: _buildDetailRow(Icons.work, candidate.experience ?? '', isDark),
               ),
               Expanded(
-                child: _buildDetailRow(Icons.person, candidate.gender, isDark),
+                child: _buildDetailRow(
+                  Icons.person,
+                  (candidate.gender ?? '') + ((candidate.age ?? '').isNotEmpty ? ', ${candidate.age}' : ''),
+                  isDark,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 16),
           
           // Communication buttons section (for unlocked candidates)
-          if (candidate.isUnlocked) ...[
+          if ((candidate.isUnlocked ?? false)) ...[
             // First row of communication buttons
             Row(
               children: [
@@ -773,7 +824,7 @@ class _DataVaultPageState extends State<DataVaultPage> {
                     icon: Icons.phone_outlined,
                     label: 'Phone',
                     color: const Color(0xFF2196F3),
-                    onTap: () => _launchPhone(candidate.phone),
+                    onTap: () => _launchPhone(candidate.phone ?? ''),
                     isDark: isDark,
                   ),
                 ),
@@ -799,7 +850,7 @@ class _DataVaultPageState extends State<DataVaultPage> {
                 label: 'SMS',
                 color: const Color(0xFFFF9800),
                 onTap: () => _launchSMSWithMessage(
-                candidate.phone,
+                candidate.phone ?? '',
                 'Hi,\nI have a job vacancy in your city.\n\nJob: Sales executive\nSalary: up to Rs.35,000\nCall Me: 9818074659',
                 ),
                 isDark: isDark,
@@ -812,7 +863,7 @@ class _DataVaultPageState extends State<DataVaultPage> {
                 label: 'Email',
                 color: const Color(0xFFF44336),
                 onTap: () => _launchEmailWithMessage(
-                candidate.email,
+                candidate.email ?? '',
                 'Dear Candidate,\n\nI hope this email finds you well.\n\nI have a job vacancy in your city.\n\nJob Details:\nPosition: Sales executive\nSalary: up to Rs.35,000\nContact: 9818074659\n\nBest regards',
                 ),
                 isDark: isDark,
@@ -820,10 +871,11 @@ class _DataVaultPageState extends State<DataVaultPage> {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: _buildRemarksDropdown(candidate, isDark),
+                child: _buildRemarksDropdown(candidate, isDark),
                 ),
-              ],
-            ),
+                ],
+                ),
+                // Removed custom dropdown arrow and dropdown content for unlocked candidates
             const SizedBox(height: 16),
             // Status section
             Row(
@@ -831,14 +883,14 @@ class _DataVaultPageState extends State<DataVaultPage> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: candidate.statusColor.withOpacity(0.1),
+                    color: _getStatusColor(candidate.status ?? '').withOpacity(0.1),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: candidate.statusColor.withOpacity(0.3)),
+                    border: Border.all(color: _getStatusColor(candidate.status ?? '').withOpacity(0.3)),
                   ),
                   child: Text(
-                    candidate.status,
+                    candidate.status ?? '',
                     style: TextStyle(
-                      color: candidate.statusColor,
+                      color: _getStatusColor(candidate.status ?? ''),
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                     ),
@@ -855,14 +907,14 @@ class _DataVaultPageState extends State<DataVaultPage> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: candidate.statusColor.withOpacity(0.1),
+                        color: _getStatusColor(candidate.status ?? '').withOpacity(0.1),
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: candidate.statusColor.withOpacity(0.3)),
+                        border: Border.all(color: _getStatusColor(candidate.status ?? '').withOpacity(0.3)),
                       ),
                       child: Text(
-                        candidate.status,
+                        candidate.status ?? '',
                         style: TextStyle(
-                          color: candidate.statusColor,
+                          color: _getStatusColor(candidate.status ?? ''),
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                         ),
@@ -870,10 +922,10 @@ class _DataVaultPageState extends State<DataVaultPage> {
                     ),
                     const Spacer(),
                     // Show the unlock button only if not unlocked and panel not open
-                    if (!candidate.isUnlocked && !openUnlockPanelKeys.contains(candidate.name + candidate.phone))
+                    if (!(candidate.isUnlocked ?? false) && !openUnlockPanelKeys.contains(candidate.candidateId))
                       ElevatedButton(
                         onPressed: () {
-                          final key = candidate.name + candidate.phone;
+                          final key = candidate.candidateId;
                           setState(() {
                             openUnlockPanelKeys.add(key);
                           });
@@ -897,7 +949,7 @@ class _DataVaultPageState extends State<DataVaultPage> {
                 AnimatedSize(
                   duration: const Duration(milliseconds: 250),
                   curve: Curves.easeInOut,
-                  child: (openUnlockPanelKeys.contains(candidate.name + candidate.phone) || candidate.isUnlocked)
+                  child: (openUnlockPanelKeys.contains(candidate.candidateId) || (candidate.isUnlocked ?? false))
                       ? Padding(
                           padding: const EdgeInsets.only(top: 12.0, bottom: 4.0),
                           child: Column(
@@ -910,7 +962,7 @@ class _DataVaultPageState extends State<DataVaultPage> {
                                       label: 'WhatsApp',
                                       color: const Color(0xFF25D366),
                                       onTap: () => _launchWhatsAppWithMessage(
-                                        candidate.phone,
+                                        candidate.phone ?? '',
                                         'Hi,\nI have a job vacancy in your city.\n\nJob Details:\nJob: Sales executive\nSalary: up to Rs.35,000\nCall Me: 9818074659',
                                       ),
                                       isDark: isDark,
@@ -923,8 +975,23 @@ class _DataVaultPageState extends State<DataVaultPage> {
                                       label: 'Phone',
                                       color: const Color(0xFF2196F3),
                                       onTap: () {
-                                        _unlockCandidate(candidate);
-                                        _launchPhone(candidate.phone);
+                                        // Unlock logic: update in allCandidates by ID, remove from databaseCandidates, refresh lists, switch to Unlocked tab
+                                        setState(() {
+                                          // Find and update in allCandidates by ID
+                                          int allIdx = allCandidates.indexWhere((c) => c.candidateId == candidate.candidateId);
+                                          if (allIdx != -1) {
+                                            allCandidates[allIdx].isUnlocked = true;
+                                          }
+                                          // Remove from databaseCandidates
+                                          databaseCandidates.removeWhere((c) => c.candidateId == candidate.candidateId);
+                                          // Rebuild unlockedCandidates from allCandidates
+                                          unlockedCandidates = allCandidates.where((c) => c.isUnlocked == true).toList();
+                                          // Switch to Unlocked tab
+                                          isDatabaseTabSelected = false;
+                                          openUnlockedDropdowns.clear();
+                                          _applyFilters();
+                                        });
+                                        _launchPhone(candidate.phone ?? '');
                                       },
                                       isDark: isDark,
                                     ),
@@ -950,7 +1017,7 @@ class _DataVaultPageState extends State<DataVaultPage> {
                                       label: 'SMS',
                                       color: const Color(0xFFFF9800),
                                       onTap: () => _launchSMSWithMessage(
-                                        candidate.phone,
+                                        candidate.phone ?? '',
                                         'Hi,\nI have a job vacancy in your city.\n\nJob: Sales executive\nSalary: up to Rs.35,000\nCall Me: 9818074659',
                                       ),
                                       isDark: isDark,
@@ -963,7 +1030,7 @@ class _DataVaultPageState extends State<DataVaultPage> {
                                       label: 'Email',
                                       color: const Color(0xFFF44336),
                                       onTap: () => _launchEmailWithMessage(
-                                        candidate.email,
+                                        candidate.email ?? '',
                                         'Dear Candidate,\n\nI hope this email finds you well.\n\nI have a job vacancy in your city.\n\nJob Details:\nPosition: Sales executive\nSalary: up to Rs.35,000\nContact: 9818074659\n\nBest regards',
                                       ),
                                       isDark: isDark,
@@ -985,7 +1052,7 @@ class _DataVaultPageState extends State<DataVaultPage> {
           ],
           const SizedBox(height: 8),
           Text(
-            'Uploaded date\n${candidate.uploadDate}',
+            'Uploaded date\n${candidate.uploadDate ?? ''}',
             style: TextStyle(
               fontSize: 12,
               color: isDark ? Colors.grey[400] : Colors.grey[500],
@@ -1077,7 +1144,7 @@ Call Me: 9818074659''';
                     ElevatedButton(
                       onPressed: () {
                         Navigator.pop(context);
-                        _launchWhatsAppWithMessage(candidate.phone, messageController.text);
+                        _launchWhatsAppWithMessage(candidate.phone ?? '', messageController.text);
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF2196F3),
@@ -1178,7 +1245,7 @@ Call Me: 9818074659''';
                     ElevatedButton(
                       onPressed: () {
                         Navigator.pop(context);
-                        _launchSMSWithMessage(candidate.phone, messageController.text);
+                        _launchSMSWithMessage(candidate.phone ?? '', messageController.text);
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF2196F3),
@@ -1285,7 +1352,7 @@ Best regards''';
                     ElevatedButton(
                       onPressed: () {
                         Navigator.pop(context);
-                        _launchEmailWithMessage(candidate.email, messageController.text);
+                        _launchEmailWithMessage(candidate.email ?? '', messageController.text);
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF2196F3),
@@ -1366,7 +1433,6 @@ Best regards''';
         if (newValue != null) {
           setState(() {
             candidate.status = newValue;
-            candidate.statusColor = _getStatusColor(newValue);
           });
         }
       },
@@ -1533,34 +1599,36 @@ Best regards''';
 
 // Candidate Model
 class CandidateModel {
-  final String name;
-  final String location;
-  final String qualification;
-  final String languages;
-  final String experience;
-  final String gender;
-  String status;
-  Color statusColor;
-  final String role;
-  final String uploadDate;
-  final String phone;
-  final String email;
-  bool isUnlocked;
+  final String candidateId;
+  final String? name;
+  final String? location;
+  final String? qualification;
+  final String? languages;
+  final String? experience;
+  final String? gender;
+  final String? age;
+  String? status;
+  final String? role;
+  final String? uploadDate;
+  final String? phone;
+  final String? email;
+  bool? isUnlocked;
 
   CandidateModel({
-    required this.name,
-    required this.location,
-    required this.qualification,
-    required this.languages,
-    required this.experience,
-    required this.gender,
-    required this.status,
-    required this.statusColor,
-    required this.role,
-    required this.uploadDate,
-    required this.phone,
-    required this.email,
-    required this.isUnlocked,
+    required this.candidateId,
+    this.name,
+    this.location,
+    this.qualification,
+    this.languages,
+    this.experience,
+    this.gender,
+    this.age,
+    this.status,
+    this.role,
+    this.uploadDate,
+    this.phone,
+    this.email,
+    this.isUnlocked,
   });
 }
 
@@ -1590,7 +1658,7 @@ class _UnlockedCandidateDetailPageState extends State<UnlockedCandidateDetailPag
   @override
   void initState() {
     super.initState();
-    selectedCallStatus = widget.candidate.status;
+    selectedCallStatus = widget.candidate.status ?? '';
   }
 
   @override
@@ -1704,7 +1772,7 @@ class _UnlockedCandidateDetailPageState extends State<UnlockedCandidateDetailPag
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    widget.candidate.name,
+                                    widget.candidate.name ?? '',
                                     style: TextStyle(
                                       fontSize: 20,
                                       fontWeight: FontWeight.w600,
@@ -1713,7 +1781,7 @@ class _UnlockedCandidateDetailPageState extends State<UnlockedCandidateDetailPag
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    widget.candidate.location,
+                                    widget.candidate.location ?? '',
                                     style: TextStyle(
                                       fontSize: 14,
                                       color: isDark ? Colors.grey[300] : Colors.grey[600],
@@ -1729,7 +1797,7 @@ class _UnlockedCandidateDetailPageState extends State<UnlockedCandidateDetailPag
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               child: Text(
-                                widget.candidate.role,
+                                widget.candidate.role ?? '',
                                 style: TextStyle(
                                   color: Colors.green[700],
                                   fontSize: 12,
@@ -1768,10 +1836,10 @@ class _UnlockedCandidateDetailPageState extends State<UnlockedCandidateDetailPag
                         Row(
                           children: [
                             Expanded(
-                              child: _buildDetailRow(Icons.school, widget.candidate.qualification, isDark),
+                              child: _buildDetailRow(Icons.school, widget.candidate.qualification ?? '', isDark),
                             ),
                             Expanded(
-                              child: _buildDetailRow(Icons.language, widget.candidate.languages, isDark),
+                              child: _buildDetailRow(Icons.language, widget.candidate.languages ?? '', isDark),
                             ),
                           ],
                         ),
@@ -1779,10 +1847,10 @@ class _UnlockedCandidateDetailPageState extends State<UnlockedCandidateDetailPag
                         Row(
                           children: [
                             Expanded(
-                              child: _buildDetailRow(Icons.work, widget.candidate.experience, isDark),
+                              child: _buildDetailRow(Icons.work, widget.candidate.experience ?? '', isDark),
                             ),
                             Expanded(
-                              child: _buildDetailRow(Icons.person, widget.candidate.gender, isDark),
+                              child: _buildDetailRow(Icons.person, widget.candidate.gender ?? '', isDark),
                             ),
                           ],
                         ),
@@ -1797,7 +1865,7 @@ class _UnlockedCandidateDetailPageState extends State<UnlockedCandidateDetailPag
                                 label: 'WhatsApp',
                                 color: const Color(0xFF25D366),
                                 onTap: () => _launchWhatsAppWithMessage(
-                                  widget.candidate.phone,
+                                  widget.candidate.phone ?? '',
                                   'Hi,\nI have a job vacancy in your city.\n\nJob Details:\nJob: Sales executive\nSalary: up to Rs.35,000\nCall Me: 9818074659',
                                 ),
                                 isDark: isDark,
@@ -1809,7 +1877,7 @@ class _UnlockedCandidateDetailPageState extends State<UnlockedCandidateDetailPag
                                 icon: Icons.phone_outlined,
                                 label: 'Phone',
                                 color: const Color(0xFF2196F3),
-                                onTap: () => _launchPhone(widget.candidate.phone),
+                                onTap: () => _launchPhone(widget.candidate.phone ?? ''),
                                 isDark: isDark,
                               ),
                             ),
@@ -1834,7 +1902,7 @@ class _UnlockedCandidateDetailPageState extends State<UnlockedCandidateDetailPag
                                 label: 'SMS',
                                 color: const Color(0xFFFF9800),
                                 onTap: () => _launchSMSWithMessage(
-                                  widget.candidate.phone,
+                                  widget.candidate.phone ?? '',
                                   'Hi,\nI have a job vacancy in your city.\n\nJob: Sales executive\nSalary: up to Rs.35,000\nCall Me: 9818074659',
                                 ),
                                 isDark: isDark,
@@ -1847,7 +1915,7 @@ class _UnlockedCandidateDetailPageState extends State<UnlockedCandidateDetailPag
                                 label: 'Email',
                                 color: const Color(0xFFF44336),
                                 onTap: () => _launchEmailWithMessage(
-                                  widget.candidate.email,
+                                  widget.candidate.email ?? '',
                                   'Dear Candidate,\n\nI hope this email finds you well.\n\nI have a job vacancy in your city.\n\nJob Details:\nPosition: Sales executive\nSalary: up to Rs.35,000\nContact: 9818074659\n\nBest regards',
                                 ),
                                 isDark: isDark,
@@ -1984,7 +2052,7 @@ Call Me: 9818074659''';
                     ElevatedButton(
                       onPressed: () {
                         Navigator.pop(context);
-                        _launchWhatsAppWithMessage(candidate.phone, messageController.text);
+                        _launchWhatsAppWithMessage(candidate.phone ?? '', messageController.text);
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF2196F3),
@@ -2085,7 +2153,7 @@ Call Me: 9818074659''';
                     ElevatedButton(
                       onPressed: () {
                         Navigator.pop(context);
-                        _launchSMSWithMessage(candidate.phone, messageController.text);
+                        _launchSMSWithMessage(candidate.phone ?? '' , messageController.text);
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF2196F3),
@@ -2192,7 +2260,7 @@ Best regards''';
                     ElevatedButton(
                       onPressed: () {
                         Navigator.pop(context);
-                        _launchEmailWithMessage(candidate.email, messageController.text);
+                        _launchEmailWithMessage(candidate.email ?? '', messageController.text);
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF2196F3),
@@ -2330,7 +2398,6 @@ Best regards''';
         if (newValue != null) {
           setState(() {
             candidate.status = newValue;
-            candidate.statusColor = _getStatusColor(newValue);
             selectedCallStatus = newValue;
           });
         }

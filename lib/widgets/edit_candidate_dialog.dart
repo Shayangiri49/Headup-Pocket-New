@@ -7,8 +7,8 @@ class EditableCandidate {
   String languages;
   String experience;
   String gender;
+  String age;
   String status;
-  Color statusColor;
   String role;
   String uploadDate;
   String phone;
@@ -22,8 +22,8 @@ class EditableCandidate {
     required this.languages,
     required this.experience,
     required this.gender,
+    required this.age,
     required this.status,
-    required this.statusColor,
     required this.role,
     required this.uploadDate,
     required this.phone,
@@ -40,7 +40,7 @@ class EditableCandidate {
       experience: map['experience'] ?? '',
       gender: map['gender'] ?? '',
       status: map['status'] ?? '',
-      statusColor: map['statusColor'] ?? Colors.grey,
+      age: map['age'] ?? '',
       role: map['role'] ?? '',
       uploadDate: map['uploadDate'] ?? '',
       phone: map['phone'] ?? '',
@@ -75,7 +75,7 @@ class _EditCandidateDialogState extends State<EditCandidateDialog> {
       experience: widget.candidate.experience,
       gender: widget.candidate.gender,
       status: widget.candidate.status,
-      statusColor: widget.candidate.statusColor,
+      age: widget.candidate.age,
       role: widget.candidate.role,
       uploadDate: widget.candidate.uploadDate,
       phone: widget.candidate.phone,
@@ -133,6 +133,7 @@ class _EditCandidateDialogState extends State<EditCandidateDialog> {
                         _buildTextField('Languages', editable.languages, (v) => setState(() => editable.languages = v), isDark, icon: Icons.language),
                         _buildTextField('Experience', editable.experience, (v) => setState(() => editable.experience = v), isDark, icon: Icons.work),
                         _buildTextField('Gender', editable.gender, (v) => setState(() => editable.gender = v), isDark, icon: Icons.person_outline),
+                        _buildTextField('Age', editable.age, (v) => setState(() => editable.age = v), isDark, icon: Icons.cake),
                         _buildTextField('Status', editable.status, (v) => setState(() => editable.status = v), isDark, icon: Icons.info_outline),
                         Padding(
   padding: const EdgeInsets.symmetric(vertical: 7.0),
