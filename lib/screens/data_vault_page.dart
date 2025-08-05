@@ -4,7 +4,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../utils/app_colors.dart';
 import 'dashboard_shell_screen.dart';
-import '../widgets/edit_candidate_dialog.dart';
 
 class DataVaultPage extends StatefulWidget {
   final VoidCallback? onBackToHome;
